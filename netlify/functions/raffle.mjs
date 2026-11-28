@@ -3,7 +3,7 @@ import { getStore } from "@netlify/blobs";
 const KEY = "state";
 const TOTAL = 350;
 // Números já pagos antes do site ficar online
-const SEED_PAID = [13, 16, 44, 46, 48, 67, 74, 88, 100, 150, 175, 179, 250, 350];
+const SEED_PAID = [2, 8, 13, 14, 16, 19, 20, 23, 29, 37, 39, 44, 46, 48, 67, 73, 74, 88, 100, 150, 175, 179, 250, 350];
 const HOLD_MS = 15 * 60 * 1000;      // reserva enquanto paga
 const CLAIM_MS = 48 * 3600 * 1000;   // depois de "Já paguei", segura até o organizador confirmar
 
