@@ -206,7 +206,7 @@ details p{padding:0 18px 18px;color:#cdd9ee}
 .macts .btn{justify-content:center;width:100%}
 .macts .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .macts .btn-glass{padding:12px;font-size:.9rem}
-.off{display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fbbf2420;border:1px solid #fbbf2488;color:#fde68a;font-size:.82rem}
+.back{display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:#25d36622;border:1px solid #25d366aa;color:#bbf7d0;font-size:.85rem}.off{display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fbbf2420;border:1px solid #fbbf2488;color:#fde68a;font-size:.82rem}
 .x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#ffffff10;color:#fff;font-size:1.1rem;cursor:pointer}
 .pulse{animation:pu 1.4s ease-in-out infinite}
 @keyframes pu{50%{box-shadow:0 0 0 10px #25d36622,0 10px 28px #25d36666}}
@@ -364,7 +364,6 @@ details p{padding:0 18px 18px;color:#cdd9ee}
 </div></div>
 
 <div class="mb" id="mb" role="dialog" aria-modal="true" aria-label="Pagamento via Pix"><div class="modal">
-  <button class="x" type="button" id="mx" aria-label="Fechar">✕</button>
   <h3>Pagamento via Pix</h3>
   <div class="timer">Reserva válida por <b id="tm">15:00</b></div>
   <div class="tot" id="mt"></div>
@@ -372,11 +371,13 @@ details p{padding:0 18px 18px;color:#cdd9ee}
   <div class="qrw"><div id="qr"></div><small id="qrmsg" style="display:none;color:#fde68a">Não foi possível exibir o QR Code. Use o código abaixo.</small><small>📱 Escaneie com o app do seu banco ou use o Copia e Cola<br>Recebedor: <b id="rcv"></b></small></div>
   <div class="pix" id="pix"></div>
   <ol class="ol"><li>Copie o código (ou escaneie o QR) e pague no app do banco.</li><li><b>Depois de pagar, volte aqui.</b></li><li>Toque em <b>“Já paguei”</b> e envie o comprovante no WhatsApp.</li></ol>
+  <div class="back" id="back">👋 Que bom que você voltou! Se já pagou, toque agora em <u>“Já paguei”</u> para o organizador receber seu pedido.</div>
+  <div class="off" id="ex" style="background:#fbbf2420">⏰ O tempo da reserva terminou. Se você já pagou, toque em “Já paguei”. Se não pagou, cancele para liberar os números.</div>
   <div class="off" id="off">⚠️ Sem conexão com o servidor: a reserva dos números não foi registrada. Pague e envie o comprovante para garantir.</div>
   <div class="macts">
     <button class="btn btn-glass" type="button" id="cp">📋 Copiar código Pix</button>
     <button class="btn btn-wa" type="button" id="paid">✅ Já paguei — enviar comprovante</button>
-    <div class="row"><button class="btn btn-glass" type="button" id="cn">Cancelar reserva</button><button class="btn btn-glass" type="button" id="mx2">Fechar</button></div>
+    <button class="btn btn-glass" type="button" id="cn">Cancelar e liberar os números</button><small style="text-align:center;color:var(--muted);font-size:.78rem">Esta janela só fecha quando você confirma o pagamento ou cancela.</small>
   </div>
 </div></div>
 
@@ -1646,7 +1647,7 @@ const CFG={
   TOTAL:350, PRECO:10, RESERVA_MIN:15,
   PIX_HEAD:'00020101021126330014br.gov.bcb.pix011100375920927520400005303986',
   PIX_TAIL:'5802BR5923RAQUEL MARIA DE FREITAS6009SAO PAULO62070503***6304',
-  PAGOS_FIXOS:[],                           // números sempre exibidos como PAGOS, ex.: [1,2,15,200]
+  PAGOS_FIXOS:[1,2,3,5,7,8,10,11,12,13,14,15,16,17,18,19,20,23,25,27,29,33,37,39,41,43,44,46,47,48,49,61,67,70,73,74,88,100,103,114,118,150,155,163,175,179,200,206,217,224,233,250,342,350],                           // números sempre exibidos como PAGOS, ex.: [1,2,15,200]
   DATA_SORTEIO:''                           // ex.: 'Sorteio em 20/12 às 20h, ao vivo no Instagram'
 };
 // ============================================================
@@ -1728,7 +1729,7 @@ function renderQR(code){const el=$('qr'),msg=$('qrmsg');el.innerHTML='';msg.styl
 
 /* ---------- pedido ---------- */
 const save=()=>{try{ord?localStorage.setItem(LS,JSON.stringify(ord)):localStorage.removeItem(LS)}catch(e){}};
-function stored(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');return o&&o.exp>Date.now()&&!o.claimed?o:null}catch(e){return null}}
+function stored(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');return o&&!o.claimed&&o.exp>Date.now()-48*36e5?o:null}catch(e){return null}}
 async function buy(){
   const name=$('nm').value.trim(),phone=$('ph').value.trim();
   if(!sel.size)return toast('Selecione pelo menos um número.');
@@ -1746,15 +1747,13 @@ function openPix(){
   if(!ord)return;const t=ord.nums.length*CFG.PRECO,code=buildPix(t);
   $('ms').textContent='Números: '+ord.nums.map(pad).join(', ');$('mt').textContent=money(t);$('pix').textContent=code;
   $('rcv').textContent=tlv(code)['59']||'';$('off').style.display=ord.off?'block':'none';renderQR(code);
-  $('mb').classList.add('on');$('resume').style.display='none';
+  $('mb').classList.add('on');$('resume').style.display='none';$('back').style.display='none';$('ex').style.display='none';
+  window.onbeforeunload=e=>{e.preventDefault();e.returnValue=''};
   clearInterval(tick);const f=()=>{const d=Math.max(0,ord.exp-Date.now());$('tm').textContent=String(Math.floor(d/6e4)).padStart(2,'0')+':'+String(Math.floor(d%6e4/1e3)).padStart(2,'0');
-    if(!d){clearInterval(tick);ord=null;save();$('mb').classList.remove('on');toast('Reserva expirada. Escolha seus números novamente.');refresh()}};f();tick=setInterval(f,1000)}
-function closePix(){$('mb').classList.remove('on');resumeBanner()}
-function resumeBanner(){const o=ord||stored(),el=$('resume');
-  if(o&&!ord)ord=o;
-  if(o&&o.exp>Date.now()){el.style.display='block';el.innerHTML='⏳ Você tem um Pix em andamento ('+o.nums.map(pad).join(', ')+').<br><button class="btn btn-wa" type="button" id="rb">Ver meu Pix</button>';$('rb').onclick=openPix}else el.style.display='none'}
+    if(!d){clearInterval(tick);$('ex').style.display='block';refresh()}};f();tick=setInterval(f,1000)}
+function endPix(){window.onbeforeunload=null;clearInterval(tick);ord=null;save();$('mb').classList.remove('on');$('resume').style.display='none'}
+function resumeBanner(){const o=stored();if(o){ord=o;openPix()}}
 $('buy').addEventListener('click',buy);
-$('mx').addEventListener('click',closePix);$('mx2').addEventListener('click',closePix);
 $('cp').addEventListener('click',()=>{const t=$('pix').textContent,b=$('cp'),ok=()=>{toast('Código copiado! Pague no app do banco e VOLTE aqui para tocar em “Já paguei”.',true);b.textContent='✓ Copiado';$('paid').classList.add('pulse');setTimeout(()=>b.textContent='📋 Copiar código Pix',2200)};
   const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let r=false;try{r=document.execCommand('copy')}catch(e){}ta.remove();r?ok():prompt('Copie o código:',t)};
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(ok,fb);else fb()});
@@ -1764,12 +1763,12 @@ $('paid').addEventListener('click',()=>{
   try{api({action:'extend',orderId:o.id,nums:o.nums,name:o.name,phone:o.phone},{keep:1}).catch(()=>{})}catch(e){}
   const msg='Olá! Já fiz o Pix da rifa beneficente do Vinicius.\nNome: '+o.name+'\nWhatsApp: '+o.phone+'\nNúmeros: '+o.nums.map(pad).join(', ')+'\nTotal: '+money(o.nums.length*CFG.PRECO)+'\nSegue o comprovante.';
   const u='https://wa.me/'+CFG.WHATSAPP+'?text='+encodeURIComponent(msg),w=window.open(u,'_blank');if(!w)location.href=u;
-  clearInterval(tick);ord=null;save();$('mb').classList.remove('on');$('resume').style.display='none';
+  endPix();
   $('thx').classList.add('on');burst(innerWidth/2,innerHeight/2,70);setTimeout(refresh,1500)});
-$('cn').addEventListener('click',async()=>{if(!ord)return;const id=ord.id;try{await api({action:'cancel',orderId:id})}catch(e){}
-  clearInterval(tick);ord=null;save();$('mb').classList.remove('on');$('resume').style.display='none';refresh()});
+$('cn').addEventListener('click',async()=>{if(!ord)return;if(!confirm('Cancelar e liberar estes números?'))return;const id=ord.id;try{await api({action:'cancel',orderId:id})}catch(e){}
+  endPix();refresh()});
 $('thxOk').addEventListener('click',()=>$('thx').classList.remove('on'));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('thx').classList.remove('on');if($('mb').classList.contains('on'))closePix()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('thx').classList.remove('on')});
 
 /* ---------- compartilhar ---------- */
 function share(){const text='❤️ Rifa beneficente do Vinicius: sofri um acidente de moto e preciso da sua ajuda na recuperação. Números a '+money(CFG.PRECO)+' e 4 prêmios. Participe e compartilhe!',url=location.href.split('?')[0];
@@ -1828,7 +1827,7 @@ $('waTalk').href='https://wa.me/'+CFG.WHATSAPP+'?text='+encodeURIComponent('Olá
 if(CFG.DATA_SORTEIO){const s=$('sorteio');s.style.display='block';s.textContent='📅 '+CFG.DATA_SORTEIO}
 build();CFG.PAGOS_FIXOS.forEach(n=>srv[n]='paid');paint();lights();fxSize();if(!RM)requestAnimationFrame(loop);
 resumeBanner();refresh();setInterval(refresh,8000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();if($('mb').classList.contains('on')){$('back').style.display='block';$('paid').classList.add('pulse')}}});
 if(/[?&]admin/.test(location.search))tryAdmin();
 </script>
 </body>
